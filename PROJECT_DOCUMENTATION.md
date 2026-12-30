@@ -402,6 +402,8 @@ All public and signed-in web routes must render in the selected supported UI loc
 
 ### 4.3 Reusable components and design system
 
+**Visual direction:** Coastal teal is selected for the interface. The light palette and proposed dark palette are documented in [DESIGN_STYLE_PROPOSALS.md](DESIGN_STYLE_PROPOSALS.md). Typography, other styling details, and appearance preference behavior remain open for confirmation.
+
 - Workspace shell, navigation, workspace switcher, role-aware settings navigation.
 - Locale provider, language selector, translation catalogs, and locale-aware date/time/number/currency formatters.
 - Upload dropzone, consent callout, progress/status indicator.

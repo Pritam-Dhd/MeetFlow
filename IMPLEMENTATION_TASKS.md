@@ -267,6 +267,8 @@ flowchart LR
 
 ### MF-302 — Build shared design system and accessibility baseline · P1
 
+**Visual direction:** Use the selected Coastal teal direction in [DESIGN_STYLE_PROPOSALS.md](DESIGN_STYLE_PROPOSALS.md); the dark palette and remaining styling decisions require review.
+
 **Goal:** Reuse accessible components and consistent visual tokens across features.  
 **Build:** Create tokens, form controls, dialogs, alerts, status displays, tabs, and feedback patterns.  
 **Depends on:** MF-205.  

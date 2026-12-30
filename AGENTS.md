@@ -93,6 +93,7 @@ For an open choice, compare options against the requirements, document the trade
 - Map stable API error codes to localized web messages. Do not depend on English server message strings as UI copy.
 - Provide loading, empty, success, error, retry, permission-denied, and processing states. Do not rely on drag/drop, hover, or color alone for important actions/status.
 - Use the shared design tokens and reusable components where available. Avoid feature-specific copies of common form, dialog, toast, status, and error patterns.
+- Use the selected Coastal teal visual direction documented in DESIGN_STYLE_PROPOSALS.md. Its dark palette is proposed and requires review; typography, other styling details, and appearance preference behavior remain open for user confirmation.
 
 ## Backend and API rules
 
