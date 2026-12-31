@@ -6,7 +6,7 @@
 
 ## How to use this plan
 
-- Work in phase order unless a dependency is already complete.
+- Follow explicit dependencies and the reviewable delivery slices below; phase order is a guide rather than a reason to block independent work.
 - Keep each task independently reviewable. Split a task again if it becomes too large for a short development cycle.
 - Close a task only after its checklist and “Done when” condition are met.
 - Use the source specification for exact column names, endpoint schemas, UI route details, and policy copy.
@@ -39,7 +39,7 @@
 
 - Exact ASR, diarization, alignment model, and GPU configuration.
 - Exact OpenRouter free model IDs and approved endpoint privacy terms.
-- Hosted versus self-hosted LLM processing for transcripts.
+- Whether a hosted OpenRouter endpoint meets transcript privacy terms; a self-hosted alternative requires an explicit change to the current free-OpenRouter-only policy.
 - Cloud vendor, region, backup retention, RPO, and RTO.
 - Final supported media types and upload-size limit. The source spec proposes 2 GB for evaluation.
 - Which languages the web interface should support at launch, and whether locale preference is per-user or browser-based.
@@ -88,11 +88,11 @@ flowchart LR
 **Goal:** Decide which free OpenRouter endpoints may receive transcript text.  
 **Build:** Define a versioned allowlist and review cadence. Production processing must stop safely when no endpoint passes the privacy gate.  
 **Depends on:** None.  
-**Done when:** The endpoint policy, hosted/self-hosted choice, and fail-closed behavior are approved.
+**Done when:** The OpenRouter endpoint policy and fail-closed behavior are approved, or no eligible endpoint is found and processing remains blocked.
 
 - [ ] Review provider retention, training, region, rate limit, and structured-output terms.
 - [ ] Document approved model IDs, provider endpoints, and how approvals are rechecked.
-- [ ] Decide whether the initial LLM path may be hosted or must be self-hosted.
+- [ ] Decide whether any hosted free OpenRouter endpoint is acceptable. If self-hosting is required instead, record it as a proposed provider-policy change for user approval; do not implement it as an automatic fallback.
 
 ### MF-003 — Validate payment provider flows · P0
 
@@ -194,6 +194,7 @@ flowchart LR
 - [ ] Run format, lint, typecheck, and unit-test commands for each service.
 - [ ] Validate migrations and API contracts in CI.
 - [ ] Add secret, dependency, and container image scanning with pinned dependencies.
+- [ ] Limit CI permissions and credentials; do not expose production secrets to untrusted changes. Record and address advisory findings rather than relying on a scan alone.
 
 ## Phase 2 — Identity, workspaces, and app shell
 
@@ -302,17 +303,17 @@ flowchart LR
 
 - [ ] Define storage interface, object naming, metadata, checksum, and error behavior.
 - [ ] Configure local S3-compatible storage and required browser CORS for signed transfers.
-- [ ] Document production encryption, bucket privacy, lifecycle, and version-deletion requirements.
+- [ ] Document production encryption, bucket privacy, lifecycle, and version-deletion requirements. Verify a design that cuts off already-issued download URLs at deletion or expiry; a database state change alone does not revoke a signed URL.
 
 ### MF-401 — Implement meeting and upload-intent API · P0
 
 **Goal:** Create a workspace meeting and short-lived upload authorization.  
 **Build:** Validate title, optional project, file metadata, consent, duration, and quota before issuing an upload URL.  
-**Depends on:** MF-103, MF-203, MF-400, MF-005.  
-**Done when:** Only an authorized member can create a valid upload intent.
+**Depends on:** MF-103, MF-203, MF-400, MF-005, MF-701.1, MF-1001.1, MF-1101.1.
+**Done when:** Only an authorized member can create a valid upload intent with recorded consent and an atomic quota reservation.
 
 - [ ] Add meeting, media asset, and consent fields/tables from the source schema.
-- [ ] Validate workspace/project membership, supported media rules, duration, and usage.
+- [ ] Validate workspace/project membership, declared media metadata, and usage; treat duration and other client claims as untrusted until MF-404 verifies the uploaded object.
 - [ ] Return short-lived signed upload details without exposing reusable object keys.
 
 ### MF-402 — Build upload and consent interface · P0
@@ -347,6 +348,7 @@ flowchart LR
 - [ ] Add idempotent upload-complete API and verify storage metadata.
 - [ ] Parse media with resource/time limits and no network access by default.
 - [ ] Enforce approved size/type/codec rules and one-hour duration limit.
+- [ ] Test spoofed containers, malformed/truncated media and decompression/resource-exhaustion inputs in isolation; clean up rejected objects and release reserved quota idempotently.
 
 ### MF-405 — Build meeting list and detail shell · P0
 
@@ -365,7 +367,7 @@ flowchart LR
 
 **Goal:** Dispatch processing jobs reliably across PostgreSQL and Redis.  
 **Build:** Persist outbox/job state in PostgreSQL, publish to Redis Streams, and make consumers idempotent.  
-**Depends on:** MF-103 and MF-404.  
+**Depends on:** MF-103 for MF-501.1; MF-404 for MF-501.2.
 **Done when:** Duplicate upload-complete calls cannot duplicate work and pending outbox events can be replayed.
 
 - [ ] Add processing run, stage, attempt, progress, and idempotency fields.
@@ -481,7 +483,7 @@ flowchart LR
 **Depends on:** MF-603 and MF-604.  
 **Done when:** Only approved actions can create tasks; decisions can be approved and retained as decisions.
 
-- [ ] Add approve/reject/edit APIs with reviewer, time, and optional rejection reason.
+- [ ] Add edit/reject and decision-approval APIs with reviewer, time, and optional rejection reason. Action approval must use the atomic task-creation operation in MF-606; do not persist an approved action separately.
 - [ ] Build Actions tab with quote, timestamp jump, confidence, type/priority/project and owner/date suggestions, and review state.
 - [ ] Keep keyboard-accessible approval/rejection flows and audit changes.
 
@@ -489,7 +491,7 @@ flowchart LR
 
 **Goal:** Convert a reviewed action item into a task atomically.  
 **Build:** In one transaction, approve insight and create linked task with initial To do status.  
-**Depends on:** MF-605 and MF-702.  
+**Depends on:** MF-605.1 and MF-702.
 **Done when:** Duplicate approval/retry cannot create duplicate tasks or inconsistent review state.
 
 - [ ] Enforce unique task-per-insight and idempotent approval.
@@ -513,7 +515,7 @@ flowchart LR
 
 **Goal:** Persist task fields, assignments, source links, and activity.  
 **Build:** Add create/read/update/archive endpoints with fixed status values and relationship validation.  
-**Depends on:** MF-701 and MF-103.  
+**Depends on:** MF-701.1 and MF-103.
 **Done when:** Task, source meeting, project, insight, and assignee remain in the same workspace.
 
 - [ ] Add tasks and task_activity schema, constraints, and indexes.
@@ -662,7 +664,7 @@ flowchart LR
 
 **Goal:** Enforce Free and paid processing-hour allowances atomically.  
 **Build:** Add configurable plans/prices and usage records for processed media duration.  
-**Depends on:** MF-004, MF-103, MF-501.  
+**Depends on:** MF-004, MF-103, MF-501.1.
 **Done when:** Concurrent uploads cannot bypass quota and retries do not double-count usage.
 
 - [ ] Add plans, prices, subscriptions, usage events, invoices, and relevant indexes.
@@ -719,7 +721,7 @@ flowchart LR
 
 **Goal:** Preserve uploader confirmation and explain recording responsibilities.  
 **Build:** Store text version, user, workspace, meeting, and timestamp; link notices from upload.  
-**Depends on:** MF-005, MF-401, MF-402.  
+**Depends on:** MF-005 and MF-103 for MF-1101.1; MF-401 and MF-402 for MF-1101.2.
 **Done when:** Every finalized upload has a required consent record and users see privacy/AI disclosures.
 
 - [ ] Store immutable consent confirmation metadata.
@@ -734,7 +736,7 @@ flowchart LR
 **Done when:** Expired objects and their versions are removed; failures retry and alert.
 
 - [ ] Set expiration metadata for all media assets.
-- [ ] Add idempotent retention worker and object-version lifecycle policy.
+- [ ] Add idempotent retention worker and object-version lifecycle policy. Verify that an already-issued URL cannot retrieve expired or deleted media even if object cleanup is retrying; block release if the selected storage design cannot enforce this.
 - [ ] Record deletion status and alert on repeated object deletion failures.
 
 ### MF-1103 — Implement workspace export and deletion · P0
@@ -759,6 +761,8 @@ flowchart LR
 - [ ] Configure exact CORS origins, secure auth handling, CSRF protections if cookie auth is used, and security headers.
 - [ ] Limit request/query sizes and rate-limit auth, upload, search, AI, and billing endpoints.
 - [ ] Verify webhook signatures against raw bodies and enforce replay/idempotency rules.
+- [ ] Test expired/revoked sessions, cross-workspace object and SSE access, CSRF/origin behavior, injection in untrusted text, and forged/replayed payment and identity events.
+- [ ] Review applicable controls against [OWASP ASVS 5.0.0](https://asvs.owasp.org/); record evidence, findings, owners and release decisions without claiming certification.
 
 ### MF-1105 — Add audit log and internal support views · P1
 
@@ -805,6 +809,8 @@ flowchart LR
 - [ ] Test OpenAPI validation, auth, workspace filtering, pagination, errors, and idempotency.
 - [ ] Test upload finalization, outbox dispatch, worker retry, transcript persistence, and SSE authorization.
 - [ ] Test payment verification, duplicate/out-of-order events, email retry, and deletion jobs.
+- [ ] Test concurrent quota reservation and release for failed, expired, canceled and retried uploads, including outbox/worker crashes and duplicate delivery.
+- [ ] Test consent persistence before finalization and ensure post-restore deletion replay precedes restored content becoming accessible.
 
 ### MF-1203 — Test frontend, E2E, and accessibility · P0
 
@@ -828,6 +834,7 @@ flowchart LR
 - [ ] Track WER, diarization, timestamps, evidence accuracy, action precision/recall, and schema validity.
 - [ ] Track review acceptance/edit/rejection, latency, retry count, and provider failures.
 - [ ] Version evaluation data/models/prompts; do not train on customer data without separate lawful basis and explicit policy.
+- [ ] Include synthetic prompt-injection, fabricated evidence, invalid member/date and malformed-output cases; verify unsupported insights are withheld and model output cannot create tasks without human approval.
 
 ### MF-1205 — Run performance, load, and cost tests · P0
 
@@ -888,16 +895,98 @@ flowchart LR
 
 **Goal:** Validate value, quality, privacy, reliability, and unit economics with early teams.  
 **Build:** Run a limited beta with small startup/remote teams and close release-gate gaps.  
-**Depends on:** All P0 tasks and production readiness.  
+**Depends on:** All P0 tasks, production readiness, and P1 tasks required by the product specification, including notifications/SSE, follow-up drafts, reminders, and privacy operations (MF-901–MF-905 and MF-1106).
 **Done when:** Product owners approve broader launch from measured beta results.
 
 - [ ] Observe consented meeting-to-task journeys and collect review/edit/rejection feedback.
 - [ ] Verify isolation, 90-day deletion, quotas, payment checks, and backup restore end to end.
 - [ ] Review accessibility, processing time, cost, support ownership, and incident readiness.
 
+## Reviewable delivery slices
+
+The IDs below are child milestones of the existing tasks, not extra product scope. Complete each in order with the relevant server authorization, validation, failure handling, and focused checks. A child can be reviewed independently; its parent is done only after all its children and the original parent acceptance criteria pass. Track the child checkboxes as work progresses. Schema changes belong to the child that needs them. If a dependency or product decision is unavailable, mark only the affected child blocked.
+
+**MF-101**
+
+- [ ] MF-101.1 — Create the Next.js web and Express API skeletons with documented commands.
+- [ ] MF-101.2 — Create Node and Python worker skeletons with minimal run commands.
+- [ ] MF-101.3 — Add shared contracts and root setup documentation only as needed by the skeletons.
+
+**MF-401**
+
+- [ ] MF-401.1 — Build workspace/project-scoped upload intent validation, including MF-1101.1 consent and MF-1001.1 quota reservation.
+- [ ] MF-401.2 — Issue signed upload details and verify unauthorized, invalid and duplicate requests fail safely.
+
+**MF-501**
+
+- [ ] MF-501.1 — Build PostgreSQL outbox and Redis publisher/consumer with retry and replay independently of upload finalization.
+- [ ] MF-501.2 — After MF-404, connect finalization to the outbox and verify duplicate completion cannot duplicate jobs.
+
+**MF-605**
+
+- [ ] MF-605.1 — Add authorized edit/reject and decision-approval state operations; do not separately approve actions.
+- [ ] MF-605.2 — After MF-606, build the evidence-linked queue and wire action approval to the atomic operation.
+
+**MF-606**
+
+- [ ] MF-606.1 — Add the atomic approve-and-create operation with workspace validation and unique task-per-insight.
+- [ ] MF-606.2 — Expose the result to the review UI and verify duplicate/retry behavior.
+
+**MF-701**
+
+- [ ] MF-701.1 — Add workspace-scoped project data and API needed by upload and task relationships.
+- [ ] MF-701.2 — Add project management pages and related task/meeting views.
+
+**MF-702**
+
+- [ ] MF-702.1 — Add task schema, ownership constraints and fixed statuses.
+- [ ] MF-702.2 — Add authorized task APIs with source and assignee validation.
+
+**MF-1001**
+
+- [ ] MF-1001.1 — After MF-004, MF-103 and MF-501.1, implement configured allowance, atomic reservation and release/reconciliation for upload attempts; expose it to MF-401. Expired, rejected and abandoned uploads must release reservations idempotently.
+- [ ] MF-1001.2 — Add the remaining usage summaries and billing records, ensuring retries never double-count.
+
+**MF-1003**
+
+- [ ] MF-1003.1 — Create authorized Stripe checkout using approved configuration.
+- [ ] MF-1003.2 — Verify and idempotently process subscription events, including failure, cancellation and refund.
+
+**MF-1004**
+
+- [ ] MF-1004.1 — Create NPR invoices and customer-approved payment links.
+- [ ] MF-1004.2 — Verify each provider server-side and handle idempotent payment updates.
+- [ ] MF-1004.3 — Add reminders, grace state and reconciliation after the underlying payment flow works.
+
+**MF-1101**
+
+- [ ] MF-1101.1 — Persist versioned uploader consent with actor, workspace, meeting and time before upload finalization; make it available to MF-401.
+- [ ] MF-1101.2 — Add notices to the upload UI and verify finalization cannot proceed without recorded consent.
+
+**MF-1103**
+
+- [ ] MF-1103.1 — Add owner-authorized workspace export with scoped data and clear status.
+- [ ] MF-1103.2 — Add retryable meeting and workspace deletion across records, media and derived content.
+- [ ] MF-1103.3 — Verify deletion tombstones replay after restore and financial retention remains separate.
+
 ## Future work — only after MVP validation
 
-Create separate tasks after demand and priorities are confirmed:
+### MF-1301 — Transcript bookmarks · P2
+
+**Goal:** Let a workspace member save a transcript moment with a short note and return to it.
+
+**Depends on:** MF-203, MF-505, and an owner decision on note visibility and transcript-edit behavior.
+
+**Delivery slices**
+
+- [ ] MF-1301.1 — Confirm note visibility (creator-only or authorized workspace members) and how bookmarks behave when a transcript is edited; document the decisions before implementation.
+- [ ] MF-1301.2 — Add workspace/meeting-scoped bookmark records and authorized create, list, edit, and delete operations, with a transcript timestamp and bounded note.
+- [ ] MF-1301.3 — Add an accessible transcript control and bookmark list that returns the user to the saved moment; handle deleted or changed source text according to the approved behavior.
+- [ ] MF-1301.4 — Include bookmarks in the applicable export, meeting/workspace deletion and retention workflows; test wrong-workspace access, visibility, transcript revisions, deletion, and keyboard use.
+
+**Done when:** Authorized members can save and revisit transcript moments under the approved visibility rules, without exposing notes or meeting content to unauthorized users. This is not an MVP release gate.
+
+Other future possibilities require their own prioritization and tasks:
 
 - Linear, Trello, Jira, and Asana integrations.
 - Zoom/Meet/Drive imports or calendar bots.

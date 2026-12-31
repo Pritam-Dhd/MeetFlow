@@ -202,6 +202,8 @@ flowchart TD
 
 **Next releases:** external task integrations, Drive/Zoom/Meet import, semantic search, custom statuses, additional speech-language models, native mobile, guest/client access, automatic mailbox draft creation, and enterprise regional residency.
 
+**Approved later feature — transcript bookmarks:** A workspace member can bookmark a transcript timestamp with a short note and return to that moment later. Bookmarks remain associated with their workspace and meeting, respect transcript access, and are included in applicable export/deletion behavior. Confirm whether notes are private to their creator or visible to other authorized workspace members, and how bookmarks behave after transcript edits, before implementation. See [MF-1301](./IMPLEMENTATION_TASKS.md#mf-1301--transcript-bookmarks--p2). This is not an MVP release requirement.
+
 ## 2. Recommended technology stack
 
 ### 2.1 Stack summary
@@ -1042,11 +1044,11 @@ erDiagram
 
 ### 6.4 Deletion and retention
 
-- Raw media rows carry expires_at = upload time + 90 days.
+- Raw media rows carry expires_at = upload time + 90 days. The exact enforcement mechanism must prevent access to previously issued URLs after expiry or deletion, even if physical cleanup is retrying; validate the selected object-storage provider supports that behavior before launch.
 - A scheduled worker deletes object data and records a tombstone; retries are idempotent.
 - Expired object keys must stop being downloadable immediately, even if object deletion is retrying.
 - Transcript, summary, insights, tasks, and search records remain until workspace deletion or user-initiated deletion.
-- Workspace deletion enters a deleting state, blocks new work, revokes signed URLs, deletes object data, cascades tenant rows, and records a non-content audit event.
+- Workspace deletion enters a deleting state, blocks new work and new signed URLs, deletes object data, cascades tenant rows, and records a non-content audit event. Already-issued signed URLs may remain usable until expiration unless access to the underlying object or signing permissions is revoked; the storage design must verify the required immediate access cutoff rather than assuming an application state change revokes them.
 - Backup expiry must be documented separately. Restores must reapply deletion tombstones so deleted recordings do not reappear.
 - Billing/audit records may have separate statutory or accounting retention needs; confirm jurisdiction-specific obligations before launch.
 
@@ -1240,7 +1242,7 @@ Response:
 
 **LLMs:** use OpenRouter free models only in production. Maintain an explicit allowlist of model/provider endpoints that pass privacy and output-quality review. Do not route through a changing “any free model” set without checking the endpoint. Use ZDR/no-training controls when available, provider data terms, and deny logging of prompts in the application. If no permitted free endpoint is available, pause analysis and keep the meeting retryable; never silently switch to a paid or unvetted model. OpenRouter notes that provider retention policies differ and supports provider-level routing and ZDR controls, while the request still reaches the selected model provider for inference. [OpenRouter privacy](https://openrouter.ai/privacy), [ZDR explanation](https://openrouter.ai/blog/insights/zero-data-retention/), [routing controls](https://openrouter.ai/docs/guides/routing/provider-selection)
 
-The hosted path is the proposed MVP option, subject to endpoint privacy terms. Document a self-hosted LLM alternative for teams that later require transcript text to stay within infrastructure they control.
+The current MVP permits only privacy-vetted free OpenRouter endpoints. If hosted processing is not approved or no endpoint qualifies, pause analysis and keep the meeting retryable. A self-hosted LLM is an alternative for consideration only and requires explicit approval to change the current provider policy before implementation.
 
 ### 8.2 Processing stages
 
@@ -1588,7 +1590,7 @@ meetflow/
 | 6. Billing | Free usage-hour metering, plan catalog, Stripe subscriptions for eligible international entity, local NPR invoice/payment links, eSewa/Khalti verification, webhook replay/reconciliation | Provider onboarding and merchant credentials | P0 for commercial launch |
 | 7. Production hardening | Security review, tenant-isolation tests, retention/deletion restore tests, accessibility checks, load tests, monitoring/cost alerts, incident runbooks | Phases 1–6 | P0 |
 | 8. Controlled beta and launch | Invite first startup teams, watch acceptance/edit rates and processing cost, adjust quota/pricing, then open free/paid signup | P0 hardening gates | P0 |
-| 9. Future expansion | External task integrations, cloud meeting imports, semantic search, additional speech/transcription languages, guest roles, mobile app, regional data residency | Usage evidence and customer demand | P2 |
+| 9. Future expansion | Transcript bookmarks, external task integrations, cloud meeting imports, semantic search, additional speech/transcription languages, guest roles, mobile app, regional data residency | MVP validation and feature-specific decisions | P2 |
 
 ### Release gates
 
@@ -1610,7 +1612,7 @@ Before public launch:
 1. Cloud provider and deployment region.
 2. Exact speech model stack after WER/DER, speed, and license evaluation.
 3. Exact OpenRouter free model IDs and approved endpoints; define a catalog review cadence.
-4. Whether hosted LLM processing stays allowed only under verified no-training/retention terms or the MVP adds a self-hosted LLM path.
+4. Whether any hosted OpenRouter endpoint meets the required processing terms. If none does, processing remains blocked under the current policy; adopting a self-hosted LLM requires a separate explicit provider-policy change.
 5. Final free-hour cap, paid included hours, seat limits, and price after measured inference/storage costs.
 6. Final maximum upload size and supported container/codec list.
 7. Production backup retention, RPO/RTO, and financial-record retention with provider/legal review.

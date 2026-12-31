@@ -36,6 +36,7 @@ The MVP is a responsive web SaaS for small startup and remote product teams. The
 - Support multiple workspaces per user and roles owner, admin, member only.
 - Send product notifications in-app and by email. Use SSE for processing/notification updates.
 - Delete raw and derived recording media after 90 days. Keep transcript/summary content until the workspace deletes it, subject to documented legal retention rules for financial records.
+- Transcript bookmarks with short notes are an approved later feature, not an MVP release requirement. Follow MF-1301 and resolve note visibility and transcript-edit behavior before implementation.
 - Free and per-user paid plans are in MVP. Free-hour allowance, paid allowance, and prices remain configurable proposals until cost validation.
 - Nepal billing is NPR using eSewa/Khalti customer-approved payment links and MeetFlow-managed invoices/reminders. Do not claim automatic wallet debit.
 - International USD billing uses Stripe through the company’s eligible supported-country entity.
