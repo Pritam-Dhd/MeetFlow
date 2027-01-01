@@ -226,7 +226,7 @@ flowchart TD
 | Transactional email | Resend | Node SDK, email event webhooks, idempotency, and templates fit invitations/reminders. [Resend Email API](https://resend.com/features/email-api) | Postmark for a transactional-email-focused alternative |
 | Local payment gateways | eSewa + Khalti integration adapter | Nepal customers pay in NPR; the app owns invoices and renewal reminders | Verify final merchant contract/API versions before launch |
 | International payments | Stripe adapter through supported-country business entity | Recurring per-seat subscriptions for international customers; Stripe account availability depends on business location. [Stripe availability](https://stripe.com/global) | Keep provider-specific logic behind an interface |
-| Monitoring | OpenTelemetry instrumentation, structured logs, error monitoring, provider metrics | Keeps traces across API, queues, and workers; choose a hosted observability backend after cloud selection | Sentry is a reasonable initial error tracker; Grafana/Prometheus for self-managed metrics |
+| Monitoring | OpenTelemetry instrumentation, structured logs, error monitoring, provider metrics | Keeps traces across API, queues, and workers; use Sentry for error tracking | Grafana/Prometheus for self-managed metrics |
 | CI/CD | GitHub Actions, Docker images, staged deployment | Common fit for greenfield TypeScript/Python repositories | Provider pipeline after cloud choice |
 | Hosting | Dockerized, one primary region; managed Postgres, object store, Redis, autoscaled GPU worker | Fits upload processing and the user’s regional-residency choice | AWS/GCP/Azure or a GPU inference host are compared in Section 12; no provider selected |
 
@@ -1648,3 +1648,7 @@ Technology capabilities and provider policies change. Recheck these references d
 - [EU GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/)
 - [European Commission GDPR principles](https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en)
 
+
+## Error monitoring, product analytics, and browser testing
+
+Use Sentry for error monitoring, PostHog for product analytics, and Playwright for browser testing. Before enabling external telemetry, review processing terms, retention, region, disclosures, and any required consent or opt-out. Minimize and redact event data; exclude sensitive user content, credentials, and session identifiers. Finalize these privacy choices before sending production data.

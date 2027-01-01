@@ -13,6 +13,8 @@
 - P0 is required for MVP, P1 is a polished MVP capability, and P2 is future work.
 - Provider/model items marked open require evaluation and a recorded decision before production use.
 
+**For every implementation task:** Assess Sentry error monitoring, PostHog product events, and Playwright browser coverage as part of the task. Add or update the relevant instrumentation and synthetic browser tests alongside the feature; document when a tool is not applicable. Keep telemetry privacy-minimized and disabled until the required processing, disclosure, and consent/opt-out decisions are approved.
+
 ## Confirmed baseline
 
 | Area | Decision |
@@ -137,6 +139,7 @@ flowchart LR
 **Done when:** Each service has a minimal build/run command and documented ownership.
 
 - [ ] Create Next.js, Express API, Node worker, and Python speech worker applications.
+- [ ] Install the Sentry, PostHog, and Playwright dependencies during project setup; configure them through the monitoring, analytics, and browser-testing tasks below, without enabling production telemetry before the required privacy review.
 - [ ] Create shared API-contract, shared-types, email-template, and infrastructure directories.
 - [ ] Add root README with setup, commands, environment configuration, and service boundaries.
 
@@ -1006,3 +1009,11 @@ Apply these checks to each feature where relevant:
 - [ ] Logs/analytics do not expose secrets, signed URLs, transcripts, or unnecessary personal data.
 - [ ] Tests cover expected behavior plus relevant error, permission, and idempotency cases.
 - [ ] Open provider/product decisions remain configurable and are not silently hard-coded.
+
+## Sentry, PostHog, and Playwright implementation tasks
+
+- [ ] Configure Sentry error monitoring for the application when the application exists; sanitize errors and disable collection of sensitive content and credentials.
+- [ ] Review Sentry and PostHog processing terms, retention, region, disclosures, and applicable consent/opt-out requirements before production use.
+- [ ] Configure PostHog with a minimal approved event set and privacy controls; prevent sensitive user content, credentials, and session identifiers from being sent.
+- [ ] Configure Playwright with isolated synthetic accounts and a repeatable test environment; add a smoke test and cover critical user journeys as they are implemented.
+- [ ] Verify telemetry redaction and consent/opt-out behavior, and run the Playwright suite in CI without real customer data.

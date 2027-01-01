@@ -1,5 +1,15 @@
 # MeetFlow Agent Instructions
 
+## Task workflow rules
+
+- After completing each task, create `task-summaries/<branch-name>.md` on its branch. If the branch name contains `/`, preserve it as subdirectories under `task-summaries`.
+- Write a detailed record of the actual changes in each file, including behavior, configuration, migrations, dependencies, risks, and outstanding work where relevant. Do not copy the task description as the summary.
+- Record tests and checks already performed with commands and observed results, tests still needed, and clear QA steps with expected results and prerequisites. Identify skipped or blocked checks and their reasons; never claim unrun checks passed. Do not include secrets or sensitive user data.
+
+- Before starting each task, create and switch to a new task-specific branch, such as `feature_taskName`.
+- For frontend tasks that change the design, create a rough HTML design and obtain the user's confirmation before implementing the frontend changes.
+- Whenever a question, confusion, or uncertainty arises, ask the user for clarification; do not assume or guess.
+
 These instructions apply to the whole repository. Read them before editing. A nested AGENTS.md may add more specific rules for its directory, but it may not silently reverse a confirmed product decision.
 
 ## Read these project documents first
@@ -170,8 +180,12 @@ For an open choice, compare options against the requirements, document the trade
 ## Working rules for agents
 
 - Implement only the user-requested task and its necessary dependencies. Keep deferred features out of MVP changes.
-- Do not ask again about decisions already confirmed in the project documents/session. Ask only when an unresolved decision blocks a concrete implementation.
+- Do not ask again about decisions already confirmed in the project documents/session. Ask the user whenever a question or uncertainty remains.
 - Before changing a shared contract, schema, retention rule, auth boundary, payment rule, or AI provider policy, explain the impact and keep related documentation aligned.
 - Preserve existing user changes. Inspect relevant files before editing; avoid destructive resets or broad rewrites.
 - Do not claim deployment, provider approval, legal compliance, or production readiness without evidence.
 - When completing work, summarize changed files, key behavior, checks actually run, and unresolved decisions.
+
+## Monitoring, analytics, and browser tests
+
+- Use Sentry for error monitoring, PostHog for product analytics, and Playwright for browser testing. Follow the product specification and implementation tasks, including the privacy review before enabling production telemetry.
